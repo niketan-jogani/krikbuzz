@@ -79,7 +79,7 @@ export async function moderateChatMessage(text) {
         "Return JSON strictly matching the schema.",
       ].join(" "),
       input: JSON.stringify({ message: text }),
-      generation_config: { max_output_tokens: 120 },
+      generation_config: { max_output_tokens: 400 },
       response_format: {
         type: "text",
         mime_type: "application/json",
@@ -165,6 +165,8 @@ export async function generateBallCommentary(ball, scoreLine) {
   try {
     const ballFacts = {
       overLabel: ball.ballInOverLabel,
+      ballNumberInOver: ball.legalBallInOver,
+      isEndOfOver: Boolean(ball.isLegal && ball.legalBallInOver === 6),
       batter: ball.batter,
       bowler: ball.bowler,
       runsBatter: ball.runsBatter,
@@ -182,9 +184,9 @@ export async function generateBallCommentary(ball, scoreLine) {
       model: config.geminiModelFast,
       store: false,
       system_instruction:
-        "You are a lively cricket commentator writing exactly ONE crisp sentence (max 22 words) for a single ball. Use ONLY facts present in the JSON payload. Never invent shot angles not implied, venues, weather, historical stats, or extra numbers.",
+        "You are a lively cricket commentator writing exactly ONE crisp sentence (max 22 words) for a single ball. Note: overLabel '1.0' means the 6th and FINAL ball of over 1, not the start. Use ONLY facts present in the JSON payload. Never invent shot angles not implied, venues, weather, historical stats, or extra numbers.",
       input: JSON.stringify(ballFacts),
-      generation_config: { max_output_tokens: 70 },
+      generation_config: { max_output_tokens: 250 },
     });
 
     const text = (interaction.output_text || "").replace(/\s+/g, " ").trim();
@@ -441,7 +443,7 @@ export async function answerMatchQuestion(question, context) {
         "5. Keep the answer concise (1-3 sentences).",
       ].join("\n"),
       input: JSON.stringify({ question, MATCH_DATA: context }),
-      generation_config: { max_output_tokens: 220 },
+      generation_config: { max_output_tokens: 1024, thinking_level: "low" },
       response_format: {
         type: "text",
         mime_type: "application/json",
@@ -544,7 +546,7 @@ export async function generateInningsSummary(inningsState, inningsNum) {
           wickets: o.wickets,
         })),
       }),
-      generation_config: { max_output_tokens: 260 },
+      generation_config: { max_output_tokens: 1024, thinking_level: "low" },
       response_format: {
         type: "text",
         mime_type: "application/json",
