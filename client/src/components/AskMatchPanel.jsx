@@ -9,10 +9,9 @@ import {
 
 const SUGGESTED = [
   "Who is the top scorer?",
-  "Who is the best bowler?",
-  "What is the run rate?",
-  "How many sixes so far?",
-  "Who won the 2011 World Cup?",
+  "Who has taken the most wickets?",
+  "What is the current run rate?",
+  "How many sixes have been hit?",
 ];
 
 export function AskMatchPanel({ onAsk }) {
@@ -54,8 +53,6 @@ export function AskMatchPanel({ onAsk }) {
           role: "ai",
           text: resp.answer,
           refused: Boolean(resp.refused),
-          source: resp.source,
-          summaryLine: resp.matchSnapshot?.summaryLine,
         },
       ]);
       if (voiceSpeak && resp.answer) {
@@ -67,7 +64,7 @@ export function AskMatchPanel({ onAsk }) {
         {
           id: `e-${Date.now()}`,
           role: "ai",
-          text: err.message || "Could not answer right now.",
+          text: err.message || "Couldn't answer right now.",
           refused: true,
         },
       ]);
@@ -78,7 +75,7 @@ export function AskMatchPanel({ onAsk }) {
 
   function handleVoiceToggle() {
     if (!voiceSupported) {
-      setVoiceNotice("Voice input requires Chrome or Edge.");
+      setVoiceNotice("Voice input is available in Chrome and Edge.");
       return;
     }
     if (listening) {
@@ -110,7 +107,7 @@ export function AskMatchPanel({ onAsk }) {
     };
     recognition.onerror = () => {
       setListening(false);
-      setVoiceNotice("Voice capture failed. Try typing instead.");
+      setVoiceNotice("Couldn't hear that. Try again or type.");
     };
     recognition.onend = () => {
       setListening(false);
@@ -124,45 +121,25 @@ export function AskMatchPanel({ onAsk }) {
   }
 
   return (
-    <div className="flex h-[460px] flex-col">
-      <div className="flex items-center justify-between border-b border-[#1f1f1f] px-4 py-2.5">
-        <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#a3a3a3]">
-          Ask the Match
-        </span>
-        <button
-          type="button"
-          onClick={() => {
-            if (voiceSpeak) stopSpeaking();
-            setVoiceSpeak((v) => !v);
-          }}
-          aria-label={voiceSpeak ? "Mute spoken answers" : "Speak answers aloud"}
-          className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[10px] transition ${
-            voiceSpeak
-              ? "border-white bg-white text-[#0a0a0a]"
-              : "border-[#262626] text-[#737373] hover:text-white"
-          }`}
-        >
-          {voiceSpeak ? <Volume2 className="h-3 w-3" /> : <VolumeX className="h-3 w-3" />}
-          <span>TTS</span>
-        </button>
-      </div>
-
-      <div className="slim-scroll flex-1 overflow-y-auto px-4 py-3" aria-live="polite">
+    <div className="flex h-[480px] flex-col">
+      <div className="slim-scroll flex-1 overflow-y-auto px-5 py-5" aria-live="polite">
         {items.length === 0 ? (
-          <div className="space-y-4">
-            <p className="text-xs leading-relaxed text-[#737373]">
-              Answers are generated strictly from computed match statistics. Unanswerable or external questions are refused.
-            </p>
-            <div className="space-y-1">
-              <p className="mb-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#525252]">
-                Suggested
+          <div className="space-y-5">
+            <div>
+              <h3 className="font-['Source_Serif_4'] text-xl font-medium tracking-[-0.01em] text-[#141413]">
+                Ask anything about this match
+              </h3>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-[#666560]">
+                Answers come strictly from the recorded ball-by-ball stats. Questions outside this match are declined.
               </p>
+            </div>
+            <div className="space-y-2">
               {SUGGESTED.map((q) => (
                 <button
                   key={q}
                   type="button"
                   onClick={() => void submitQuestion(q)}
-                  className="block w-full rounded-md border border-[#1f1f1f] bg-[#0e0e0e] px-3 py-2 text-left text-xs text-[#d4d4d4] transition hover:border-[#404040] hover:text-white"
+                  className="block w-full rounded-xl border border-[#e6e4dd] bg-[#fafaf8] px-3.5 py-2.5 text-left text-[13px] text-[#2d2c29] transition hover:border-[#c9c7be] hover:bg-white"
                 >
                   {q}
                 </button>
@@ -170,71 +147,89 @@ export function AskMatchPanel({ onAsk }) {
             </div>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-4">
             {items.map((item) => (
               <div
                 key={item.id}
                 className={
                   item.role === "user"
-                    ? "border-l-2 border-white pl-3 text-xs font-medium text-white"
-                    : "rounded-md border border-[#262626] bg-[#0e0e0e] p-3 text-xs leading-relaxed text-[#d4d4d4]"
+                    ? "ml-6 rounded-2xl bg-[#f1f0eb] px-4 py-2.5 text-[13px] text-[#141413]"
+                    : "pr-2 text-[14px] leading-relaxed text-[#2d2c29]"
                 }
               >
                 <p>{item.text}</p>
-                {item.role === "ai" && (
-                  <p className="mt-2 font-mono text-[10px] uppercase tracking-wider text-[#525252]">
-                    {item.refused ? "Refused · Outside match data" : "Verified"}
-                    {item.source ? ` · ${item.source}` : ""}
-                    {item.summaryLine ? ` · ${item.summaryLine}` : ""}
+                {item.role === "ai" && item.refused && (
+                  <p className="mt-1.5 text-xs text-[#8a8982]">
+                    Not available in this match&apos;s data.
                   </p>
                 )}
               </div>
             ))}
-            {busy && <p className="font-mono text-[11px] text-[#525252]">Querying match data…</p>}
+            {busy && <p className="text-xs text-[#8a8982]">Checking match stats…</p>}
           </div>
         )}
         <div ref={endRef} />
       </div>
 
       {voiceNotice && (
-        <p className="px-4 pb-1.5 font-mono text-[10px] text-[#a3a3a3]">{voiceNotice}</p>
+        <p className="px-5 pb-1.5 text-xs text-[#666560]">{voiceNotice}</p>
       )}
 
+      {/* Claude / Google-style clean pill composer */}
       <form
         onSubmit={(e) => {
           e.preventDefault();
           void submitQuestion(question);
         }}
-        className="border-t border-[#1f1f1f] p-3"
+        className="border-t border-[#eeede8] p-3.5"
       >
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 rounded-full border border-[#dedcd5] bg-[#fafaf8] py-1 pl-1.5 pr-1 focus-within:border-[#141413] focus-within:bg-white">
           <button
             type="button"
             onClick={handleVoiceToggle}
             aria-label={listening ? "Stop voice input" : "Ask by voice"}
-            title={voiceSupported ? "Voice input" : "Voice unavailable"}
-            className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border transition ${
+            title={voiceSupported ? "Ask with voice" : "Voice unavailable"}
+            className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition ${
               listening
-                ? "border-[#dc2626] bg-[#dc2626] text-white"
-                : "border-[#262626] text-[#a3a3a3] hover:border-[#404040] hover:text-white"
+                ? "bg-[#b91c1c] text-white"
+                : "text-[#666560] hover:bg-[#edebe4] hover:text-[#141413]"
             }`}
           >
-            {listening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
+            {listening ? <MicOff className="h-4 w-4" strokeWidth={1.75} /> : <Mic className="h-4 w-4" strokeWidth={1.75} />}
           </button>
+
           <input
             type="text"
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             maxLength={400}
-            placeholder="Ask about score, batters, overs…"
+            placeholder="Ask about scores, batters, overs…"
             aria-label="Ask the match question"
-            className="min-w-0 flex-1 rounded-md border border-[#262626] bg-[#0a0a0a] px-3 py-2 text-xs text-white placeholder-[#525252] focus:border-[#737373] focus:outline-none"
+            className="min-w-0 flex-1 bg-transparent py-1.5 text-[13px] text-[#141413] placeholder-[#8a8982] focus:outline-none"
           />
+
+          <button
+            type="button"
+            onClick={() => {
+              if (voiceSpeak) stopSpeaking();
+              setVoiceSpeak((v) => !v);
+            }}
+            aria-label={voiceSpeak ? "Turn off spoken answers" : "Read answers aloud"}
+            title={voiceSpeak ? "Read aloud on" : "Read answers aloud"}
+            className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition ${
+              voiceSpeak
+                ? "bg-[#e8e6e0] text-[#141413]"
+                : "text-[#8a8982] hover:bg-[#edebe4] hover:text-[#141413]"
+            }`}
+          >
+            {voiceSpeak ? <Volume2 className="h-3.5 w-3.5" strokeWidth={1.75} /> : <VolumeX className="h-3.5 w-3.5" strokeWidth={1.75} />}
+          </button>
+
           <button
             type="submit"
             disabled={busy || !question.trim()}
-            aria-label="Submit question"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-white text-[#0a0a0a] transition hover:bg-[#e5e5e5] disabled:opacity-30"
+            aria-label="Send question"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#141413] text-white transition hover:bg-[#2b2a27] disabled:bg-[#d6d4cc]"
           >
             <ArrowUp className="h-4 w-4" strokeWidth={2} />
           </button>

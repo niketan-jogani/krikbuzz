@@ -35,7 +35,7 @@ export function AuthModal({ open, onClose, onLogin, onSignup }) {
       setPassword("");
       onClose();
     } catch (err) {
-      setError(err.message || "Authentication failed");
+      setError(err.message || "Could not sign in.");
     } finally {
       setBusy(false);
     }
@@ -43,61 +43,41 @@ export function AuthModal({ open, onClose, onLogin, onSignup }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#141413]/35 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-sm rounded-lg border border-[#262626] bg-[#111111] p-6"
+        className="surface-card w-full max-w-sm rounded-2xl p-6 sm:p-7"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between">
-          <h2 id="auth-modal-title" className="text-sm font-semibold tracking-tight text-white">
-            {mode === "login" ? "Sign in" : "Create account"}
-          </h2>
+        <div className="flex items-start justify-between">
+          <div>
+            <h2 id="auth-modal-title" className="font-['Source_Serif_4'] text-2xl font-medium text-[#141413]">
+              {mode === "login" ? "Welcome back" : "Create your account"}
+            </h2>
+            <p className="mt-1 text-xs text-[#7c7b74]">
+              {mode === "login"
+                ? "Sign in to predict overs and join the chat."
+                : "Join fans watching live."}
+            </p>
+          </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close dialog"
-            className="rounded p-1 text-[#737373] transition hover:text-white"
+            aria-label="Close"
+            className="rounded-full p-1.5 text-[#7c7b74] transition hover:bg-[#f1f0eb] hover:text-[#141413]"
           >
             <X className="h-4 w-4" strokeWidth={1.75} />
           </button>
         </div>
 
-        <div className="mt-4 flex border-b border-[#1f1f1f]">
-          <button
-            type="button"
-            onClick={() => {
-              setMode("login");
-              setError("");
-            }}
-            className={`-mb-px flex-1 border-b-2 pb-2 text-xs font-medium transition ${
-              mode === "login" ? "border-white text-white" : "border-transparent text-[#737373]"
-            }`}
-          >
-            Log in
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode("signup");
-              setError("");
-            }}
-            className={`-mb-px flex-1 border-b-2 pb-2 text-xs font-medium transition ${
-              mode === "signup" ? "border-white text-white" : "border-transparent text-[#737373]"
-            }`}
-          >
-            Sign up
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
+        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           {mode === "signup" && (
             <div>
-              <label htmlFor="auth-name" className="mb-1.5 block text-[11px] font-medium text-[#a3a3a3]">
+              <label htmlFor="auth-name" className="mb-1.5 block text-xs font-medium text-[#3d3c39]">
                 Name
               </label>
               <input
@@ -107,13 +87,13 @@ export function AuthModal({ open, onClose, onLogin, onSignup }) {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Your name"
-                className="w-full rounded-md border border-[#262626] bg-[#0a0a0a] px-3 py-2 text-xs text-white placeholder-[#525252] focus:border-[#737373] focus:outline-none"
+                className="w-full rounded-xl border border-[#dedcd5] bg-[#fafaf8] px-3.5 py-2.5 text-sm text-[#141413] placeholder-[#9c9b94] focus:border-[#141413] focus:bg-white focus:outline-none"
               />
             </div>
           )}
 
           <div>
-            <label htmlFor="auth-email" className="mb-1.5 block text-[11px] font-medium text-[#a3a3a3]">
+            <label htmlFor="auth-email" className="mb-1.5 block text-xs font-medium text-[#3d3c39]">
               Email
             </label>
             <input
@@ -123,13 +103,13 @@ export function AuthModal({ open, onClose, onLogin, onSignup }) {
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="name@example.com"
-              className="w-full rounded-md border border-[#262626] bg-[#0a0a0a] px-3 py-2 text-xs text-white placeholder-[#525252] focus:border-[#737373] focus:outline-none"
+              placeholder="you@example.com"
+              className="w-full rounded-xl border border-[#dedcd5] bg-[#fafaf8] px-3.5 py-2.5 text-sm text-[#141413] placeholder-[#9c9b94] focus:border-[#141413] focus:bg-white focus:outline-none"
             />
           </div>
 
           <div>
-            <label htmlFor="auth-password" className="mb-1.5 block text-[11px] font-medium text-[#a3a3a3]">
+            <label htmlFor="auth-password" className="mb-1.5 block text-xs font-medium text-[#3d3c39]">
               Password
             </label>
             <input
@@ -141,12 +121,12 @@ export function AuthModal({ open, onClose, onLogin, onSignup }) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full rounded-md border border-[#262626] bg-[#0a0a0a] px-3 py-2 text-xs text-white placeholder-[#525252] focus:border-[#737373] focus:outline-none"
+              className="w-full rounded-xl border border-[#dedcd5] bg-[#fafaf8] px-3.5 py-2.5 text-sm text-[#141413] placeholder-[#9c9b94] focus:border-[#141413] focus:bg-white focus:outline-none"
             />
           </div>
 
           {error && (
-            <p role="alert" className="rounded-md border border-[#dc2626]/40 bg-[#1a0e0e] px-3 py-2 text-xs text-[#fca5a5]">
+            <p role="alert" className="rounded-xl bg-[#fef2f2] px-3.5 py-2 text-xs text-[#991b1b]">
               {error}
             </p>
           )}
@@ -154,14 +134,24 @@ export function AuthModal({ open, onClose, onLogin, onSignup }) {
           <button
             type="submit"
             disabled={busy}
-            className="w-full rounded-md bg-white py-2 text-xs font-semibold text-[#0a0a0a] transition hover:bg-[#e5e5e5] disabled:opacity-40"
+            className="w-full rounded-full bg-[#141413] py-2.5 text-sm font-medium text-white transition hover:bg-[#2b2a27] disabled:opacity-40"
           >
-            {busy ? "Please wait…" : mode === "login" ? "Log in" : "Create account"}
+            {busy ? "Please wait…" : mode === "login" ? "Continue" : "Create account"}
           </button>
         </form>
 
-        <p className="mt-4 border-t border-[#1f1f1f] pt-3 font-mono text-[10px] leading-relaxed text-[#525252]">
-          Public signups are assigned role=fan on the server. Admin controls require admin@krikbuzz.live.
+        <p className="mt-5 text-center text-xs text-[#666560]">
+          {mode === "login" ? "New here? " : "Already have an account? "}
+          <button
+            type="button"
+            onClick={() => {
+              setMode(mode === "login" ? "signup" : "login");
+              setError("");
+            }}
+            className="font-medium text-[#141413] underline underline-offset-2"
+          >
+            {mode === "login" ? "Create an account" : "Sign in"}
+          </button>
         </p>
       </div>
     </div>

@@ -4,7 +4,6 @@ import {
   BarChart2,
   MessageSquare,
   Search,
-  SlidersHorizontal,
   Target,
 } from "lucide-react";
 import {
@@ -73,7 +72,7 @@ export default function App() {
   const showWicketToast = useCallback((ball) => {
     clearTimeout(wicketTimerRef.current);
     setWicketToast({
-      title: `WICKET · ${ball.dismissedBatter || ball.batter}`,
+      title: `Wicket · ${ball.dismissedBatter || ball.batter}`,
       body: `${ball.wicketType?.replace("_", " ") || "out"} b ${ball.bowler} (${ball.ballInOverLabel})`,
     });
     wicketTimerRef.current = setTimeout(() => setWicketToast(null), 5000);
@@ -151,7 +150,7 @@ export default function App() {
           setIsOfflineCached(true);
           setCachedAt(cached.savedAt);
         } else {
-          setLoadError(err.message || "Unable to reach Krikbuzz Live API");
+          setLoadError(err.message || "Unable to reach the match server.");
         }
       }
     }
@@ -382,14 +381,14 @@ export default function App() {
       if (pushEnabled) {
         await unsubscribeWicketAlerts();
         setPushEnabled(false);
-        setPushNotice("Wicket alerts disabled.");
+        setPushNotice("Wicket alerts turned off.");
       } else {
         await subscribeToWicketAlerts();
         setPushEnabled(true);
-        setPushNotice("Wicket alerts enabled.");
+        setPushNotice("Wicket alerts turned on.");
       }
     } catch (err) {
-      setPushNotice(err.message || "Could not toggle alerts.");
+      setPushNotice(err.message || "Couldn't update notifications.");
     } finally {
       setPushBusy(false);
       setTimeout(() => setPushNotice(""), 3500);
@@ -399,7 +398,7 @@ export default function App() {
   const openPrediction = scorecard?.openPrediction ?? matchMeta?.openPrediction ?? null;
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] pb-20 text-[#fafafa] lg:pb-10">
+    <div className="min-h-screen bg-[#f7f6f2] pb-24 text-[#141413] lg:pb-12">
       <Header
         matches={matches}
         selectedMatchId={selectedMatchId}
@@ -409,7 +408,6 @@ export default function App() {
           setSummaries([]);
         }}
         wsStatus={wsStatus}
-        instanceId={instanceId}
         user={user}
         onOpenAuth={() => setAuthOpen(true)}
         onLogout={handleLogout}
@@ -422,38 +420,36 @@ export default function App() {
         <div
           role="alert"
           aria-live="assertive"
-          className="fixed right-4 top-16 z-40 max-w-xs rounded-md border border-[#dc2626] bg-[#111111] px-4 py-3 shadow-2xl"
+          className="surface-card fixed right-4 top-18 z-40 max-w-xs rounded-2xl border-l-4 border-l-[#b91c1c] px-4 py-3"
         >
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#dc2626]">
-            {wicketToast.title}
-          </p>
-          <p className="mt-0.5 text-xs text-[#d4d4d4]">{wicketToast.body}</p>
+          <p className="text-[13px] font-semibold text-[#141413]">{wicketToast.title}</p>
+          <p className="mt-0.5 text-xs text-[#666560]">{wicketToast.body}</p>
         </div>
       )}
 
       {pushNotice && (
         <div
           role="status"
-          className="fixed bottom-20 left-1/2 z-40 -translate-x-1/2 rounded-md border border-[#333333] bg-[#161616] px-3.5 py-2 text-xs text-white lg:bottom-6"
+          className="fixed bottom-20 left-1/2 z-40 -translate-x-1/2 rounded-full bg-[#141413] px-4 py-2 text-xs font-medium text-white shadow-lg lg:bottom-6"
         >
           {pushNotice}
         </div>
       )}
 
-      <main id="main-content" className="mx-auto max-w-6xl px-4 pt-5 sm:px-6">
+      <main id="main-content" className="mx-auto max-w-6xl px-4 pt-6 sm:px-8 sm:pt-8">
         {loadError && !scorecard && (
           <div
             role="alert"
-            className="mb-4 rounded-md border border-[#dc2626]/40 bg-[#1a0e0e] p-4 text-xs text-[#fca5a5]"
+            className="mb-6 rounded-2xl bg-[#fef2f2] px-5 py-4 text-sm text-[#991b1b]"
           >
-            <p className="font-semibold">Unable to load match data</p>
-            <p className="mt-1 opacity-80">{loadError}</p>
+            <p className="font-medium">Couldn&apos;t load the live match</p>
+            <p className="mt-1 text-xs opacity-80">{loadError}</p>
           </div>
         )}
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* LEFT: Scoreboard + Feed / Scorecard / Admin */}
-          <div className="space-y-5 lg:col-span-7 xl:col-span-8">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+          {/* Primary Column */}
+          <div className="space-y-6 lg:col-span-7 xl:col-span-8">
             <Scoreboard
               scorecard={scorecard}
               isOfflineCached={isOfflineCached}
@@ -463,18 +459,15 @@ export default function App() {
 
             {/* Desktop Underline Tabs */}
             <div
-              className="hidden items-center gap-6 border-b border-[#1f1f1f] lg:flex"
+              className="hidden items-center gap-6 border-b border-[#e5e3dc] lg:flex"
               role="tablist"
-              aria-label="Match views"
+              aria-label="Match sections"
             >
               {[
-                { id: "feed", label: "Commentary", icon: Activity },
-                { id: "scorecard", label: "Scorecard", icon: BarChart2 },
-                ...(user?.role === "admin"
-                  ? [{ id: "admin", label: "Controls", icon: SlidersHorizontal }]
-                  : []),
+                { id: "feed", label: "Commentary" },
+                { id: "scorecard", label: "Scorecard" },
+                ...(user?.role === "admin" ? [{ id: "admin", label: "Controls" }] : []),
               ].map((tab) => {
-                const Icon = tab.icon;
                 const active = mainTab === tab.id;
                 return (
                   <button
@@ -483,13 +476,12 @@ export default function App() {
                     role="tab"
                     aria-selected={active}
                     onClick={() => setMainTab(tab.id)}
-                    className={`-mb-px inline-flex items-center gap-2 border-b-2 pb-2.5 text-xs font-medium transition ${
+                    className={`-mb-px border-b-2 pb-3 text-sm font-medium transition ${
                       active
-                        ? "border-white text-white"
-                        : "border-transparent text-[#737373] hover:text-[#d4d4d4]"
+                        ? "border-[#141413] text-[#141413]"
+                        : "border-transparent text-[#7c7b74] hover:text-[#141413]"
                     }`}
                   >
-                    <Icon className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                     {tab.label}
                   </button>
                 );
@@ -507,8 +499,8 @@ export default function App() {
               )}
             </div>
 
-            {/* Mobile Active View */}
-            <div className="space-y-4 lg:hidden">
+            {/* Mobile View */}
+            <div className="space-y-5 lg:hidden">
               {mobileTab === "feed" && (
                 <>
                   {user?.role === "admin" && (
@@ -522,7 +514,7 @@ export default function App() {
               )}
               {mobileTab === "scorecard" && <ScorecardTab scorecard={scorecard} />}
               {mobileTab === "predict" && (
-                <div className="overflow-hidden rounded-lg border border-[#262626] bg-[#111111]">
+                <div className="surface-card overflow-hidden rounded-2xl">
                   <PredictionsPanel
                     openPrediction={openPrediction}
                     round={scorecard?.round || 1}
@@ -536,7 +528,7 @@ export default function App() {
                 </div>
               )}
               {mobileTab === "chat" && (
-                <div className="overflow-hidden rounded-lg border border-[#262626] bg-[#111111]">
+                <div className="surface-card overflow-hidden rounded-2xl">
                   <ChatPanel
                     messages={chatMessages}
                     user={user}
@@ -546,27 +538,26 @@ export default function App() {
                 </div>
               )}
               {mobileTab === "ask" && (
-                <div className="overflow-hidden rounded-lg border border-[#262626] bg-[#111111]">
+                <div className="surface-card overflow-hidden rounded-2xl">
                   <AskMatchPanel onAsk={handleAsk} />
                 </div>
               )}
             </div>
           </div>
 
-          {/* RIGHT: Unified Monochrome Interactive Panel (Desktop) */}
+          {/* Right Panel (Desktop) */}
           <aside className="hidden lg:col-span-5 lg:block xl:col-span-4">
-            <div className="sticky top-[4.5rem] overflow-hidden rounded-lg border border-[#262626] bg-[#111111]">
+            <div className="surface-card sticky top-20 overflow-hidden rounded-2xl">
               <div
-                className="grid grid-cols-3 border-b border-[#1f1f1f]"
+                className="grid grid-cols-3 border-b border-[#eeede8]"
                 role="tablist"
-                aria-label="Fan tools"
+                aria-label="Interactive panel"
               >
                 {[
-                  { id: "predict", label: "Predict", icon: Target },
-                  { id: "chat", label: "Chat", icon: MessageSquare },
-                  { id: "ask", label: "Ask", icon: Search },
+                  { id: "predict", label: "Predict" },
+                  { id: "chat", label: "Chat" },
+                  { id: "ask", label: "Ask" },
                 ].map((tab) => {
-                  const Icon = tab.icon;
                   const active = sideTab === tab.id;
                   return (
                     <button
@@ -575,13 +566,12 @@ export default function App() {
                       role="tab"
                       aria-selected={active}
                       onClick={() => setSideTab(tab.id)}
-                      className={`-mb-px inline-flex items-center justify-center gap-1.5 border-b-2 py-3 text-xs font-medium transition ${
+                      className={`-mb-px border-b-2 py-3.5 text-[13px] font-medium transition ${
                         active
-                          ? "border-white text-white"
-                          : "border-transparent text-[#737373] hover:text-[#d4d4d4]"
+                          ? "border-[#141413] text-[#141413]"
+                          : "border-transparent text-[#8a8982] hover:text-[#141413]"
                       }`}
                     >
-                      <Icon className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                       {tab.label}
                     </button>
                   );
@@ -612,12 +602,21 @@ export default function App() {
             </div>
           </aside>
         </div>
+
+        {/* Whisper-quiet technical footer */}
+        <footer className="mt-12 flex flex-wrap items-center justify-between gap-2 border-t border-[#e8e6e0] pt-5 text-[11px] text-[#9c9b94]">
+          <span>Krikbuzz Live</span>
+          <span className="tabular-nums">
+            {instanceId ? `Connected via ${instanceId}` : "Connecting"}
+            {scorecard ? ` · Ball ${scorecard.lastSeq} · Round ${scorecard.round}` : ""}
+          </span>
+        </footer>
       </main>
 
-      {/* Mobile Bottom Nav */}
+      {/* Mobile Bottom Navigation */}
       <nav
-        aria-label="Mobile match navigation"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-[#1f1f1f] bg-[#0a0a0a] pb-[env(safe-area-inset-bottom)] lg:hidden"
+        aria-label="Mobile navigation"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-[#e5e3dc] bg-[#f7f6f2]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
       >
         <div className="grid grid-cols-5">
           {[
@@ -635,7 +634,7 @@ export default function App() {
                 type="button"
                 onClick={() => setMobileTab(tab.id)}
                 className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[10px] font-medium transition ${
-                  active ? "text-white" : "text-[#525252]"
+                  active ? "text-[#141413]" : "text-[#8a8982]"
                 }`}
               >
                 <Icon className="h-4 w-4" strokeWidth={active ? 2 : 1.5} aria-hidden="true" />

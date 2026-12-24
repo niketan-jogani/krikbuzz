@@ -5,7 +5,7 @@ export function ScorecardTab({ scorecard }) {
 
   if (!scorecard) {
     return (
-      <div className="rounded-lg border border-[#262626] bg-[#111111] p-8 text-center text-xs text-[#737373]">
+      <div className="surface-card rounded-2xl p-8 text-center text-sm text-[#7c7b74]">
         Loading scorecard…
       </div>
     );
@@ -14,8 +14,8 @@ export function ScorecardTab({ scorecard }) {
   const inn = selectedInnings === 2 ? scorecard.innings2 : scorecard.innings1;
 
   return (
-    <div className="space-y-4">
-      <div className="flex border-b border-[#1f1f1f]" role="tablist" aria-label="Select innings scorecard">
+    <div className="space-y-6">
+      <div className="inline-flex rounded-full bg-[#edebe4] p-1" role="tablist" aria-label="Innings">
         {[1, 2].map((num) => {
           const data = num === 1 ? scorecard.innings1 : scorecard.innings2;
           const active = selectedInnings === num;
@@ -26,66 +26,57 @@ export function ScorecardTab({ scorecard }) {
               role="tab"
               aria-selected={active}
               onClick={() => setSelectedInnings(num)}
-              className={`-mb-px border-b-2 px-4 py-2.5 text-left transition ${
+              className={`rounded-full px-4 py-1.5 text-xs font-medium transition tabular-nums ${
                 active
-                  ? "border-white text-white"
-                  : "border-transparent text-[#737373] hover:text-[#d4d4d4]"
+                  ? "bg-white text-[#141413] shadow-sm"
+                  : "text-[#666560] hover:text-[#141413]"
               }`}
             >
-              <span className="block font-mono text-[10px] uppercase tracking-[0.12em] opacity-70">
-                Innings {num}
-              </span>
-              <span className="font-mono text-xs font-semibold tabular-nums">
-                {data.battingTeam} {data.runs}/{data.wickets} ({data.overs})
-              </span>
+              {data.battingTeam} {data.runs}/{data.wickets} ({data.overs})
             </button>
           );
         })}
       </div>
 
       {/* Batting */}
-      <div className="overflow-hidden rounded-lg border border-[#262626] bg-[#111111]">
-        <div className="border-b border-[#1f1f1f] px-4 py-2.5 text-[10px] font-medium uppercase tracking-[0.12em] text-[#737373]">
-          Batting · {inn.battingTeam}
+      <div className="surface-card overflow-hidden rounded-2xl">
+        <div className="px-5 py-3.5 text-sm font-semibold text-[#141413]">
+          {inn.battingTeam} batting
         </div>
         {inn.battingCard.length === 0 ? (
-          <p className="px-4 py-8 text-center text-xs text-[#525252]">Innings has not started.</p>
+          <p className="border-t border-[#eeede8] px-5 py-8 text-center text-xs text-[#8a8982]">
+            Innings hasn&apos;t started yet.
+          </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#1f1f1f] font-mono text-[10px] uppercase tracking-wider text-[#525252]">
+            <table className="w-full text-left text-[13px]">
+              <thead className="border-y border-[#eeede8] bg-[#fbfbf9] text-xs font-medium text-[#7c7b74]">
                 <tr>
-                  <th className="px-4 py-2 font-medium">Batter</th>
-                  <th className="px-2 py-2 text-right font-medium">R</th>
-                  <th className="px-2 py-2 text-right font-medium">B</th>
-                  <th className="px-2 py-2 text-right font-medium">4s</th>
-                  <th className="px-2 py-2 text-right font-medium">6s</th>
-                  <th className="px-4 py-2 text-right font-medium">SR</th>
+                  <th className="px-5 py-2.5 font-medium">Batter</th>
+                  <th className="px-3 py-2.5 text-right font-medium">R</th>
+                  <th className="px-3 py-2.5 text-right font-medium">B</th>
+                  <th className="px-3 py-2.5 text-right font-medium">4s</th>
+                  <th className="px-3 py-2.5 text-right font-medium">6s</th>
+                  <th className="px-5 py-2.5 text-right font-medium">SR</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1a1a1a]">
+              <tbody className="divide-y divide-[#f1f0eb]">
                 {inn.battingCard.map((b) => (
-                  <tr key={b.name} className="hover:bg-[#151515]">
-                    <td className="px-4 py-2.5">
-                      <p className={`font-medium ${b.isOut ? "text-[#a3a3a3]" : "text-white"}`}>
+                  <tr key={b.name}>
+                    <td className="px-5 py-3">
+                      <p className={`font-medium ${b.isOut ? "text-[#4f4e49]" : "text-[#141413]"}`}>
                         {b.name}
-                        {!b.isOut && <span className="ml-1 text-[#737373]">*</span>}
+                        {!b.isOut && <span className="ml-0.5 text-[#8a8982]">*</span>}
                       </p>
-                      <p className="text-[11px] text-[#525252]">{b.dismissal}</p>
+                      <p className="text-xs text-[#8a8982]">{b.dismissal}</p>
                     </td>
-                    <td className="px-2 py-2.5 text-right font-mono font-semibold text-white tabular-nums">
+                    <td className="px-3 py-3 text-right font-semibold text-[#141413] tabular-nums">
                       {b.runs}
                     </td>
-                    <td className="px-2 py-2.5 text-right font-mono text-[#737373] tabular-nums">
-                      {b.balls}
-                    </td>
-                    <td className="px-2 py-2.5 text-right font-mono text-[#a3a3a3] tabular-nums">
-                      {b.fours}
-                    </td>
-                    <td className="px-2 py-2.5 text-right font-mono text-[#a3a3a3] tabular-nums">
-                      {b.sixes}
-                    </td>
-                    <td className="px-4 py-2.5 text-right font-mono text-[#a3a3a3] tabular-nums">
+                    <td className="px-3 py-3 text-right text-[#7c7b74] tabular-nums">{b.balls}</td>
+                    <td className="px-3 py-3 text-right text-[#7c7b74] tabular-nums">{b.fours}</td>
+                    <td className="px-3 py-3 text-right text-[#7c7b74] tabular-nums">{b.sixes}</td>
+                    <td className="px-5 py-3 text-right text-[#575652] tabular-nums">
                       {b.strikeRate}
                     </td>
                   </tr>
@@ -94,53 +85,49 @@ export function ScorecardTab({ scorecard }) {
             </table>
           </div>
         )}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#1f1f1f] bg-[#0e0e0e] px-4 py-2.5 font-mono text-[11px] text-[#737373]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#eeede8] bg-[#fbfbf9] px-5 py-3 text-xs text-[#666560] tabular-nums">
           <span>
-            EXTRAS {inn.extras.total} (wd {inn.extras.wide}, nb {inn.extras.noball}, b {inn.extras.bye}, lb {inn.extras.legbye})
+            Extras {inn.extras.total} (wd {inn.extras.wide}, nb {inn.extras.noball}, b {inn.extras.bye}, lb {inn.extras.legbye})
           </span>
-          <span className="text-[#e5e5e5] tabular-nums">
-            {inn.runs}/{inn.wickets} ({inn.overs} ov · RR {inn.runRate})
+          <span className="font-medium text-[#141413]">
+            Total {inn.runs}/{inn.wickets} ({inn.overs} ov, RR {inn.runRate})
           </span>
         </div>
       </div>
 
       {/* Bowling */}
-      <div className="overflow-hidden rounded-lg border border-[#262626] bg-[#111111]">
-        <div className="border-b border-[#1f1f1f] px-4 py-2.5 text-[10px] font-medium uppercase tracking-[0.12em] text-[#737373]">
-          Bowling · {inn.bowlingTeam}
+      <div className="surface-card overflow-hidden rounded-2xl">
+        <div className="px-5 py-3.5 text-sm font-semibold text-[#141413]">
+          {inn.bowlingTeam} bowling
         </div>
         {inn.bowlingCard.length === 0 ? (
-          <p className="px-4 py-8 text-center text-xs text-[#525252]">No overs bowled yet.</p>
+          <p className="border-t border-[#eeede8] px-5 py-8 text-center text-xs text-[#8a8982]">
+            No overs bowled yet.
+          </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#1f1f1f] font-mono text-[10px] uppercase tracking-wider text-[#525252]">
+            <table className="w-full text-left text-[13px]">
+              <thead className="border-y border-[#eeede8] bg-[#fbfbf9] text-xs font-medium text-[#7c7b74]">
                 <tr>
-                  <th className="px-4 py-2 font-medium">Bowler</th>
-                  <th className="px-2 py-2 text-right font-medium">O</th>
-                  <th className="px-2 py-2 text-right font-medium">R</th>
-                  <th className="px-2 py-2 text-right font-medium">W</th>
-                  <th className="px-2 py-2 text-right font-medium">WD</th>
-                  <th className="px-4 py-2 text-right font-medium">Econ</th>
+                  <th className="px-5 py-2.5 font-medium">Bowler</th>
+                  <th className="px-3 py-2.5 text-right font-medium">O</th>
+                  <th className="px-3 py-2.5 text-right font-medium">R</th>
+                  <th className="px-3 py-2.5 text-right font-medium">W</th>
+                  <th className="px-3 py-2.5 text-right font-medium">WD</th>
+                  <th className="px-5 py-2.5 text-right font-medium">Econ</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1a1a1a]">
+              <tbody className="divide-y divide-[#f1f0eb]">
                 {inn.bowlingCard.map((bw) => (
-                  <tr key={bw.name} className="hover:bg-[#151515]">
-                    <td className="px-4 py-2.5 font-medium text-[#e5e5e5]">{bw.name}</td>
-                    <td className="px-2 py-2.5 text-right font-mono text-[#a3a3a3] tabular-nums">
-                      {bw.overs}
-                    </td>
-                    <td className="px-2 py-2.5 text-right font-mono text-[#a3a3a3] tabular-nums">
-                      {bw.runs}
-                    </td>
-                    <td className="px-2 py-2.5 text-right font-mono font-semibold text-white tabular-nums">
+                  <tr key={bw.name}>
+                    <td className="px-5 py-3 font-medium text-[#141413]">{bw.name}</td>
+                    <td className="px-3 py-3 text-right text-[#575652] tabular-nums">{bw.overs}</td>
+                    <td className="px-3 py-3 text-right text-[#575652] tabular-nums">{bw.runs}</td>
+                    <td className="px-3 py-3 text-right font-semibold text-[#141413] tabular-nums">
                       {bw.wickets}
                     </td>
-                    <td className="px-2 py-2.5 text-right font-mono text-[#525252] tabular-nums">
-                      {bw.wides}
-                    </td>
-                    <td className="px-4 py-2.5 text-right font-mono text-[#a3a3a3] tabular-nums">
+                    <td className="px-3 py-3 text-right text-[#8a8982] tabular-nums">{bw.wides}</td>
+                    <td className="px-5 py-3 text-right text-[#575652] tabular-nums">
                       {bw.economy}
                     </td>
                   </tr>
@@ -151,28 +138,26 @@ export function ScorecardTab({ scorecard }) {
         )}
       </div>
 
-      {/* Over-by-over summary */}
+      {/* Over breakdown */}
       {inn.overSummaries.length > 0 && (
-        <div className="rounded-lg border border-[#262626] bg-[#111111] p-4">
-          <p className="mb-3 text-[10px] font-medium uppercase tracking-[0.12em] text-[#737373]">
-            Over Breakdown
-          </p>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        <div className="surface-card rounded-2xl p-5">
+          <h3 className="mb-3 text-sm font-semibold text-[#141413]">Runs by over</h3>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
             {inn.overSummaries.map((ov) => (
               <div
                 key={ov.over}
-                className="rounded-md border border-[#1f1f1f] bg-[#0e0e0e] px-3 py-2 text-center"
+                className="rounded-xl bg-[#f7f6f2] px-3 py-2.5 text-center tabular-nums"
               >
-                <p className="font-mono text-[10px] uppercase text-[#525252]">Ov {ov.over}</p>
-                <p className="mt-0.5 font-mono text-sm font-semibold text-white tabular-nums">
+                <p className="text-[11px] text-[#7c7b74]">Over {ov.over}</p>
+                <p className="mt-0.5 text-base font-semibold text-[#141413]">
                   {ov.runs}
                   {ov.wickets > 0 && (
-                    <span className="ml-1 text-[11px] font-normal text-[#dc2626]">
-                      -{ov.wickets}
+                    <span className="ml-1 text-xs font-medium text-[#b91c1c]">
+                      ({ov.wickets}w)
                     </span>
                   )}
                 </p>
-                <p className="mt-0.5 font-mono text-[10px] text-[#737373]">{ov.bucket}</p>
+                <p className="text-[11px] text-[#8a8982]">{ov.bucket}</p>
               </div>
             ))}
           </div>
@@ -180,20 +165,13 @@ export function ScorecardTab({ scorecard }) {
       )}
 
       {inn.fallOfWickets.length > 0 && (
-        <div className="rounded-lg border border-[#262626] bg-[#111111] p-4">
-          <p className="mb-2.5 text-[10px] font-medium uppercase tracking-[0.12em] text-[#737373]">
-            Fall of Wickets
+        <div className="surface-card rounded-2xl p-5">
+          <h3 className="mb-2.5 text-sm font-semibold text-[#141413]">Fall of wickets</h3>
+          <p className="text-[13px] leading-relaxed text-[#575652] tabular-nums">
+            {inn.fallOfWickets
+              .map((f) => `${f.runs}/${f.wicket} (${f.batter.split(" ").pop()}, ${f.overs})`)
+              .join(" · ")}
           </p>
-          <div className="flex flex-wrap gap-2">
-            {inn.fallOfWickets.map((fow) => (
-              <span
-                key={fow.wicket}
-                className="rounded border border-[#262626] bg-[#0e0e0e] px-2 py-1 font-mono text-[11px] text-[#d4d4d4] tabular-nums"
-              >
-                {fow.runs}-{fow.wicket} ({fow.batter.split(" ").pop()}, {fow.overs})
-              </span>
-            ))}
-          </div>
         </div>
       )}
     </div>
