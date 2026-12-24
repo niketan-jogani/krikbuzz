@@ -8,6 +8,8 @@ Built for the **AccioJob India AI Open — Round 2**.
 
 ## Architecture
 
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the full design doc, replay sequence diagram, anti-hallucination layers, security model, and 100k-fan scaling breakdown.
+
 ```mermaid
 flowchart LR
   C["React PWA Client\n(Mobile-First + Voice + Push)"] -->|"HTTP /api/* & WS /ws"| N["Nginx LB (:8080)"]

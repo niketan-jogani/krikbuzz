@@ -1,4 +1,7 @@
+import fs from "node:fs";
 import http from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import cors from "cors";
 import express from "express";
 import { config } from "./config.js";
@@ -53,6 +56,19 @@ app.use("/api/matches", predictionsRouter);
 app.use("/api/matches", chatRouter);
 app.use("/api/matches", askRouter);
 app.use("/api/push", pushRouter);
+
+// Serve built React PWA from ./public when running as a single-container cloud deployment
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const staticDir = path.resolve(__dirname, "../public");
+if (fs.existsSync(staticDir)) {
+  app.use(express.static(staticDir));
+  app.use((req, res, next) => {
+    if (req.method === "GET" && !req.path.startsWith("/api/") && req.path !== "/ws") {
+      return res.sendFile(path.join(staticDir, "index.html"));
+    }
+    return next();
+  });
+}
 
 // 404 handler
 app.use((req, res) => {

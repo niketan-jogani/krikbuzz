@@ -404,6 +404,7 @@ export async function forceResetRound(matchId) {
 const LEADER_KEY = "krikbuzz:sim:leader";
 let simTimer = null;
 let ticking = false;
+let leaderValidUntil = 0;
 
 export function startDemoSimulator() {
   if (!config.simulatorEnabled) {
@@ -419,12 +420,21 @@ export function startDemoSimulator() {
     if (ticking) return;
     ticking = true;
     try {
-      const isLeader = await acquireOrRenewLease(
-        LEADER_KEY,
-        config.instanceId,
-        Math.max(6000, config.simulatorIntervalMs * 2.5)
-      );
-      if (!isLeader) return;
+      const now = Date.now();
+      if (now >= leaderValidUntil) {
+        const leaseTtlMs = 20_000;
+        const isLeader = await acquireOrRenewLease(
+          LEADER_KEY,
+          config.instanceId,
+          leaseTtlMs
+        );
+        if (!isLeader) {
+          leaderValidUntil = 0;
+          return;
+        }
+        // Renew halfway through TTL to drastically reduce Redis eval commands on free tiers
+        leaderValidUntil = now + 9_000;
+      }
 
       const demo = await Match.findById("demo").select("simulatorPaused").lean();
       if (!demo || demo.simulatorPaused) return;
