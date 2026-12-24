@@ -33,24 +33,23 @@ function chunk(type, data) {
   return Buffer.concat([len, typeBuf, data, crcBuf]);
 }
 
-function renderCricketIcon(size) {
+function renderMonochromeIcon(size) {
   const raw = Buffer.alloc((size * 4 + 1) * size);
   const cx = size / 2;
   const cy = size / 2;
-  const ballR = size * 0.34;
-  const cornerR = size * 0.22;
+  const ballR = size * 0.3;
+  const cornerR = size * 0.2;
 
   for (let y = 0; y < size; y += 1) {
     const rowStart = y * (size * 4 + 1);
-    raw[rowStart] = 0; // filter none
+    raw[rowStart] = 0;
     for (let x = 0; x < size; x += 1) {
       const idx = rowStart + 1 + x * 4;
-      // Rounded square mask
       const rx = Math.max(0, Math.abs(x - cx) - (cx - cornerR));
       const ry = Math.max(0, Math.abs(y - cy) - (cy - cornerR));
-      const outside = Math.hypot(rx, ry) > cornerR;
+      const cornerDist = Math.hypot(rx, ry);
 
-      if (outside) {
+      if (cornerDist > cornerR) {
         raw[idx] = 0;
         raw[idx + 1] = 0;
         raw[idx + 2] = 0;
@@ -58,50 +57,44 @@ function renderCricketIcon(size) {
         continue;
       }
 
-      // Dark stadium background
-      let r = 9;
-      let g = 14;
-      let b = 26;
+      // Matte black background #0a0a0a with crisp hairline border #262626
+      let r = 10;
+      let g = 10;
+      let b = 10;
 
-      // Subtle emerald glow top-left
-      const glow = Math.max(0, 1 - Math.hypot(x - size * 0.25, y - size * 0.2) / (size * 0.7));
-      r = Math.round(r + glow * 8);
-      g = Math.round(g + glow * 32);
-      b = Math.round(b + glow * 26);
+      const edge =
+        x < 2 || x >= size - 2 || y < 2 || y >= size - 2 || cornerDist > cornerR - 2;
+      if (edge) {
+        r = 38;
+        g = 38;
+        b = 38;
+      }
 
-      // Cricket ball
+      // Solid white ball with dashed monochrome seam
       const dx = x - cx;
       const dy = y - cy;
       const dist = Math.hypot(dx, dy);
       if (dist <= ballR) {
+        r = 250;
+        g = 250;
+        b = 250;
         const nx = dx / ballR;
         const ny = dy / ballR;
-        const light = Math.max(0, Math.min(1, 0.72 - nx * 0.42 - ny * 0.48));
-        r = Math.round(150 + light * 100);
-        g = Math.round(28 + light * 90);
-        b = Math.round(24 + light * 30);
-
-        // Diagonal dashed cricket seam
         const seamDist = Math.abs(nx - ny);
-        const stitchPhase = ((nx + ny + 1) * 14) % 1;
-        if (Math.abs(seamDist - 0.08) < 0.035 && stitchPhase < 0.55) {
-          r = 255;
-          g = 247;
-          b = 235;
-        }
-        if (Math.abs(seamDist + 0.08) < 0.035 && stitchPhase < 0.55) {
-          r = 255;
-          g = 247;
-          b = 235;
+        const stitchPhase = ((nx + ny + 1) * 10) % 1;
+        if (seamDist < 0.05 && stitchPhase < 0.58) {
+          r = 10;
+          g = 10;
+          b = 10;
         }
       }
 
-      // Live green dot top-right
-      const dotDist = Math.hypot(x - size * 0.78, y - size * 0.22);
-      if (dotDist < size * 0.085) {
-        r = 16;
-        g = 185;
-        b = 129;
+      // Minimal broadcast red live indicator dot
+      const dotDist = Math.hypot(x - size * 0.77, y - size * 0.23);
+      if (dotDist < size * 0.07) {
+        r = 220;
+        g = 38;
+        b = 38;
       }
 
       raw[idx] = r;
@@ -114,8 +107,8 @@ function renderCricketIcon(size) {
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(size, 0);
   ihdr.writeUInt32BE(size, 4);
-  ihdr[8] = 8; // bit depth
-  ihdr[9] = 6; // RGBA
+  ihdr[8] = 8;
+  ihdr[9] = 6;
   ihdr[10] = 0;
   ihdr[11] = 0;
   ihdr[12] = 0;
@@ -129,6 +122,6 @@ function renderCricketIcon(size) {
   ]);
 }
 
-fs.writeFileSync(path.join(outDir, "icon-192.png"), renderCricketIcon(192));
-fs.writeFileSync(path.join(outDir, "icon-512.png"), renderCricketIcon(512));
-console.log("Generated icon-192.png and icon-512.png");
+fs.writeFileSync(path.join(outDir, "icon-192.png"), renderMonochromeIcon(192));
+fs.writeFileSync(path.join(outDir, "icon-512.png"), renderMonochromeIcon(512));
+console.log("Regenerated minimal monochrome icons");

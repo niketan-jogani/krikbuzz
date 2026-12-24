@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
-import { MessageSquare, Send, ShieldAlert, ShieldCheck, Timer } from "lucide-react";
+import { ArrowUp } from "lucide-react";
 
 export function ChatPanel({ messages, user, onOpenAuth, onSendMessage }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [errorType, setErrorType] = useState(""); // "422" | "429" | "generic"
+  const [errorType, setErrorType] = useState("");
   const [cooldown, setCooldown] = useState(0);
   const listEndRef = useRef(null);
 
@@ -50,98 +50,73 @@ export function ChatPanel({ messages, user, onOpenAuth, onSendMessage }) {
   }
 
   return (
-    <div className="flex h-[460px] flex-col rounded-2xl border border-slate-800 bg-slate-950/60">
-      <div className="flex items-center justify-between border-b border-slate-800 px-3.5 py-2.5">
-        <div className="flex items-center gap-2">
-          <MessageSquare className="h-4 w-4 text-sky-400" aria-hidden="true" />
-          <h3 className="font-['Space_Grotesk'] text-sm font-bold text-white">Fan Chat</h3>
-        </div>
-        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
-          <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-          AI Moderated · 5/10s
+    <div className="flex h-[460px] flex-col">
+      <div className="flex items-center justify-between border-b border-[#1f1f1f] px-4 py-2.5">
+        <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#a3a3a3]">
+          Fan Chat
         </span>
+        <span className="font-mono text-[10px] text-[#525252]">MOD · 5/10s</span>
       </div>
 
-      {/* Messages */}
       <div
-        className="slim-scroll flex-1 space-y-2 overflow-y-auto p-3"
+        className="slim-scroll flex-1 divide-y divide-[#171717] overflow-y-auto px-4"
         aria-live="polite"
         aria-label="Live fan chat messages"
       >
         {messages.length === 0 ? (
-          <div className="flex h-full flex-col items-center justify-center text-center text-xs text-slate-400">
-            <MessageSquare className="mb-2 h-7 w-7 text-slate-600" aria-hidden="true" />
-            <p className="font-medium text-slate-300">Stadium chat is quiet</p>
-            <p className="mt-0.5 text-[11px] text-slate-500">
-              Start the banter! Cricket slang is welcome — abuse is blocked by AI.
+          <div className="flex h-full flex-col items-center justify-center text-center">
+            <p className="text-xs font-medium text-[#a3a3a3]">No messages yet</p>
+            <p className="mt-1 text-[11px] text-[#525252]">
+              Cricket banter allowed. Abuse blocked (422).
             </p>
           </div>
         ) : (
-          messages.map((m) => {
-            const mine = user && m.userId === user.id;
-            return (
-              <div
-                key={m.id}
-                className={`rounded-xl border px-3 py-2 text-xs ${
-                  mine
-                    ? "ml-6 border-emerald-500/30 bg-emerald-500/10"
-                    : "mr-4 border-slate-800/80 bg-slate-900/70"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-1.5 font-semibold text-slate-200">
-                    {m.userName}
-                    {m.userRole === "admin" && (
-                      <span className="rounded bg-amber-500/20 px-1 py-0.5 text-[8px] font-bold uppercase text-amber-300">
-                        ADMIN
-                      </span>
-                    )}
-                  </span>
-                  <span className="font-mono text-[10px] text-slate-500">
-                    {new Date(m.createdAt).toLocaleTimeString([], {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </span>
-                </div>
-                <p className="mt-1 break-words leading-relaxed text-slate-300">{m.text}</p>
+          messages.map((m) => (
+            <div key={m.id} className="py-2.5 text-xs">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="flex items-center gap-1.5 font-medium text-white">
+                  {m.userName}
+                  {m.userRole === "admin" && (
+                    <span className="rounded border border-[#333333] px-1 py-0.5 font-mono text-[8px] uppercase text-[#a3a3a3]">
+                      admin
+                    </span>
+                  )}
+                </span>
+                <span className="font-mono text-[10px] text-[#525252] tabular-nums">
+                  {new Date(m.createdAt).toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </span>
               </div>
-            );
-          })
+              <p className="mt-1 break-words leading-relaxed text-[#a3a3a3]">{m.text}</p>
+            </div>
+          ))
         )}
         <div ref={listEndRef} />
       </div>
 
-      {/* Inline Moderation / Rate Limit Alerts */}
       {error && (
         <div
           role="alert"
-          className={`mx-3 mb-2 flex items-start gap-2 rounded-xl border px-3 py-2 text-xs ${
+          className={`mx-4 mb-2 rounded-md border px-3 py-2 text-xs ${
             errorType === "422"
-              ? "border-rose-500/40 bg-rose-500/15 text-rose-200"
-              : "border-amber-500/40 bg-amber-500/15 text-amber-200"
+              ? "border-[#dc2626]/40 bg-[#1a0e0e] text-[#fca5a5]"
+              : "border-[#333333] bg-[#161616] text-[#d4d4d4]"
           }`}
         >
-          {errorType === "429" ? (
-            <Timer className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" aria-hidden="true" />
-          ) : (
-            <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-400" aria-hidden="true" />
-          )}
-          <div>
-            <p className="font-bold">
-              {errorType === "422"
-                ? "Blocked by AI Moderation (HTTP 422)"
-                : errorType === "429"
-                  ? "Slow down! Rate limit hit (HTTP 429)"
-                  : "Message failed"}
-            </p>
-            <p className="text-[11px] opacity-90">{error}</p>
-          </div>
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-wider">
+            {errorType === "422"
+              ? "HTTP 422 · Blocked by moderation"
+              : errorType === "429"
+                ? "HTTP 429 · Rate limit"
+                : "Error"}
+          </p>
+          <p className="mt-0.5 text-[11px] opacity-90">{error}</p>
         </div>
       )}
 
-      {/* Input */}
-      <form onSubmit={handleSubmit} className="border-t border-slate-800 p-2.5">
+      <form onSubmit={handleSubmit} className="border-t border-[#1f1f1f] p-3">
         {user ? (
           <div className="flex items-center gap-2">
             <input
@@ -149,20 +124,20 @@ export function ChatPanel({ messages, user, onOpenAuth, onSendMessage }) {
               value={text}
               onChange={(e) => setText(e.target.value)}
               maxLength={300}
-              placeholder="Say something about the match…"
+              placeholder="Write a message…"
               aria-label="Chat message"
-              className="min-w-0 flex-1 rounded-xl border border-slate-700/80 bg-slate-900 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+              className="min-w-0 flex-1 rounded-md border border-[#262626] bg-[#0a0a0a] px-3 py-2 text-xs text-white placeholder-[#525252] focus:border-[#737373] focus:outline-none"
             />
             <button
               type="submit"
               disabled={busy || cooldown > 0 || !text.trim()}
               aria-label="Send message"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-slate-950 transition hover:bg-emerald-400 disabled:opacity-40"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-white text-[#0a0a0a] transition hover:bg-[#e5e5e5] disabled:opacity-30"
             >
               {cooldown > 0 ? (
-                <span className="font-mono text-xs font-bold">{cooldown}</span>
+                <span className="font-mono text-[11px] font-semibold">{cooldown}</span>
               ) : (
-                <Send className="h-4 w-4" />
+                <ArrowUp className="h-4 w-4" strokeWidth={2} />
               )}
             </button>
           </div>
@@ -170,9 +145,9 @@ export function ChatPanel({ messages, user, onOpenAuth, onSendMessage }) {
           <button
             type="button"
             onClick={onOpenAuth}
-            className="w-full rounded-xl border border-emerald-500/40 bg-emerald-500/15 py-2 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500/25"
+            className="w-full rounded-md border border-[#333333] py-2 text-xs font-medium text-[#e5e5e5] transition hover:border-white hover:text-white"
           >
-            Sign in to join fan chat
+            Sign in to chat
           </button>
         )}
       </form>
