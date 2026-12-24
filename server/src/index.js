@@ -70,7 +70,7 @@ app.use((err, _req, res, _next) => {
 async function main() {
   await connectDb();
   await initRedis();
-  initPushService();
+  await initPushService();
 
   const server = http.createServer(app);
   setSnapshotProvider(getMatchSnapshot);

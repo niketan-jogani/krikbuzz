@@ -104,17 +104,28 @@ export async function seedDefaults() {
     { upsert: true, new: true }
   );
 
-  // 2. Ensure admin account exists with server-enforced role="admin"
+  // 2. Ensure admin account exists with server-enforced role="admin" (race-safe across multiple instances)
   const existingAdmin = await User.findOne({ email: config.adminEmail });
   if (!existingAdmin) {
     const passwordHash = await bcrypt.hash(config.adminPassword, 10);
-    await User.create({
-      email: config.adminEmail,
-      passwordHash,
-      name: config.adminName,
-      role: "admin",
-    });
-    console.log(`[seed] Created admin user: ${config.adminEmail}`);
+    try {
+      await User.findOneAndUpdate(
+        { email: config.adminEmail },
+        {
+          $setOnInsert: {
+            email: config.adminEmail,
+            passwordHash,
+            name: config.adminName,
+            role: "admin",
+          },
+          $set: { role: "admin" },
+        },
+        { upsert: true, new: true }
+      );
+      console.log(`[seed] Ensured admin user: ${config.adminEmail}`);
+    } catch (err) {
+      if (err.code !== 11000) throw err;
+    }
   } else if (existingAdmin.role !== "admin") {
     existingAdmin.role = "admin";
     await existingAdmin.save();
