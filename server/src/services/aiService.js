@@ -3,12 +3,24 @@ import { config } from "../config.js";
 import { verifyAnswerGrounding } from "../engine/cricket.js";
 
 let geminiClient = null;
+let rateLimitedUntil = 0;
 function getGemini() {
   if (!config.geminiApiKey) return null;
+  if (Date.now() < rateLimitedUntil) return null;
   if (!geminiClient) {
     geminiClient = new GoogleGenAI({ apiKey: config.geminiApiKey });
   }
   return geminiClient;
+}
+
+function handleGeminiError(tag, err) {
+  const msg = String(err?.message || "");
+  if (msg.includes("429") || /quota|rate.?limit|resource.?exhausted/i.test(msg)) {
+    rateLimitedUntil = Date.now() + 60_000;
+    console.warn(`[ai:${tag}] Rate limited — pausing Gemini calls for 60s and using fallback`);
+  } else {
+    console.warn(`[ai:${tag}] Gemini failed, using fallback:`, msg);
+  }
 }
 
 export function isGeminiEnabled() {
@@ -103,7 +115,7 @@ export async function moderateChatMessage(text) {
       };
     }
   } catch (err) {
-    console.warn("[ai:moderation] Gemini failed, using fallback:", err.message);
+    handleGeminiError("moderation", err);
   }
 
   return fastCheck;
@@ -194,7 +206,7 @@ export async function generateBallCommentary(ball, scoreLine) {
       return { text, source: "gemini" };
     }
   } catch (err) {
-    console.warn("[ai:commentary] Gemini failed, using fallback:", err.message);
+    handleGeminiError("commentary", err);
   }
 
   return { text: fallback, source: "fallback" };
@@ -481,7 +493,7 @@ export async function answerMatchQuestion(question, context) {
       };
     }
   } catch (err) {
-    console.warn("[ai:ask] Gemini failed, using deterministic fallback:", err.message);
+    handleGeminiError("ask", err);
   }
 
   return answerWithFallback(question, context);
@@ -579,7 +591,7 @@ export async function generateInningsSummary(inningsState, inningsNum) {
       };
     }
   } catch (err) {
-    console.warn("[ai:summary] Gemini failed, using fallback:", err.message);
+    handleGeminiError("summary", err);
   }
 
   return fallback;

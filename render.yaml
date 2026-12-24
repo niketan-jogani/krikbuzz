@@ -10,6 +10,10 @@ services:
         value: production
       - key: INSTANCE_ID
         value: render-1
+      - key: SINGLE_INSTANCE
+        value: "true"
+      - key: MAX_STORED_BALLS
+        value: "1000"
       - key: SIMULATOR_ENABLED
         value: "true"
       - key: SIMULATOR_INTERVAL_MS

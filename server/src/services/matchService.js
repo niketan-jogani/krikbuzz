@@ -1,5 +1,6 @@
 import { config } from "../config.js";
 import { Ball } from "../models/Ball.js";
+import { ChatMessage } from "../models/ChatMessage.js";
 import { InningsSummary } from "../models/InningsSummary.js";
 import { Match } from "../models/Match.js";
 import {
@@ -10,8 +11,12 @@ import {
 } from "../engine/cricket.js";
 import { buildSimulatedDelivery } from "../engine/simulator.js";
 import { acquireOrRenewLease, releaseLease } from "../redis.js";
-import { publishMatchEvent } from "../ws/hub.js";
-import { generateBallCommentary, generateInningsSummary } from "./aiService.js";
+import { getConnectedClientCount, publishMatchEvent } from "../ws/hub.js";
+import {
+  buildFallbackCommentary,
+  generateBallCommentary,
+  generateInningsSummary,
+} from "./aiService.js";
 import { getRecentChat } from "./chatService.js";
 import { getLeaderboard, scoreCompletedOver } from "./predictionService.js";
 import { sendWicketPush } from "./pushService.js";
@@ -120,6 +125,36 @@ export async function getGroundedContextForMatch(matchId) {
   return buildGroundedMatchContext(match, roundBalls, summaries);
 }
 
+async function pruneOldMatchData(matchId, currentRound, lastSeq) {
+  try {
+    // Keep last N balls so MongoDB Atlas free tier (512 MB) never fills up while running 24/7 forever.
+    // seq remains strictly monotonic; recent reconnect windows stay completely intact.
+    const cutoffSeq = lastSeq - config.maxStoredBallsPerMatch;
+    if (cutoffSeq > 0) {
+      await Ball.deleteMany({
+        matchId,
+        seq: { $lte: cutoffSeq },
+        round: { $lt: currentRound },
+      });
+    }
+    const minRoundToKeep = Math.max(1, currentRound - 15);
+    await InningsSummary.deleteMany({
+      matchId,
+      round: { $lt: minRoundToKeep },
+    });
+    const staleChats = await ChatMessage.find({ matchId })
+      .sort({ createdAt: -1 })
+      .skip(500)
+      .select("_id")
+      .lean();
+    if (staleChats.length > 0) {
+      await ChatMessage.deleteMany({ _id: { $in: staleChats.map((c) => c._id) } });
+    }
+  } catch (err) {
+    console.warn("[matchService] prune warning:", err.message);
+  }
+}
+
 async function startNextRound(matchId) {
   const updated = await Match.findOneAndUpdate(
     { _id: matchId },
@@ -131,6 +166,7 @@ async function startNextRound(matchId) {
   ).lean();
 
   if (!updated) return null;
+  void pruneOldMatchData(matchId, updated.round, updated.lastSeq);
   const scorecard = computeMatchScorecard(updated, []);
 
   await publishMatchEvent(matchId, {
@@ -149,7 +185,11 @@ async function startNextRound(matchId) {
 
 async function triggerAsyncCommentary(ball, scoreLine) {
   try {
-    const result = await generateBallCommentary(ball, scoreLine);
+    // Save Gemini API quota on forever-live deployments when nobody is watching the room.
+    const hasViewers = getConnectedClientCount(ball.matchId) > 0;
+    const result = hasViewers
+      ? await generateBallCommentary(ball, scoreLine)
+      : { text: buildFallbackCommentary(ball), source: "fallback" };
     await Ball.updateOne(
       { matchId: ball.matchId, seq: ball.seq },
       { $set: { commentary: result.text, commentarySource: result.source } }
@@ -421,7 +461,7 @@ export function startDemoSimulator() {
     ticking = true;
     try {
       const now = Date.now();
-      if (now >= leaderValidUntil) {
+      if (!config.singleInstance && now >= leaderValidUntil) {
         const leaseTtlMs = 20_000;
         const isLeader = await acquireOrRenewLease(
           LEADER_KEY,
