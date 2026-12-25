@@ -7,9 +7,19 @@ import { publishChannel, subscribeChannel } from "../redis.js";
 // Map<matchId, Set<ClientEntry>>
 const matchRooms = new Map();
 const subscribedMatchIds = new Set();
+const matchExistsCache = new Map(); // Avoid 50 concurrent Match.exists() DB RTTs on bursts
 
 let wss = null;
 let snapshotProvider = null;
+
+async function isValidMatchId(matchId) {
+  const now = Date.now();
+  const cached = matchExistsCache.get(matchId);
+  if (cached && now - cached.ts < 30_000) return cached.exists;
+  const exists = Boolean(await Match.exists({ _id: matchId }));
+  matchExistsCache.set(matchId, { ts: now, exists });
+  return exists;
+}
 
 function eventChannel(matchId) {
   return `krikbuzz:events:${matchId}`;
@@ -132,8 +142,8 @@ export function attachWebSocketHub(httpServer) {
       return;
     }
 
-    // 1. Validate match exists
-    const exists = await Match.exists({ _id: matchId });
+    // 1. Validate match exists (cached 30s to avoid DB stampede on 50+ simultaneous connects)
+    const exists = await isValidMatchId(matchId);
     if (!exists) {
       ws.send(JSON.stringify({ type: "error", message: `Match '${matchId}' not found` }));
       ws.close(1008, "Match not found");

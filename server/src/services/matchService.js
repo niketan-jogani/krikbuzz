@@ -68,49 +68,81 @@ export function formatBallDoc(doc) {
   };
 }
 
-export async function getMatchSnapshot(matchId) {
-  const match = await Match.findById(matchId).lean();
-  if (!match) return null;
+// Short-TTL snapshot cache + singleflight dedup to eliminate DB stampedes when 50+ clients connect together
+const snapshotCache = new Map(); // Map<matchId, { ts: number, data: object }>
+const snapshotInFlight = new Map(); // Map<matchId, Promise<object>>
+const SNAPSHOT_TTL_MS = 1500;
 
-  const [roundBalls, recentBallsDesc, summaries, leaderboard, recentChat] = await Promise.all([
-    Ball.find({ matchId, round: match.round }).sort({ seq: 1 }).lean(),
-    Ball.find({ matchId, round: match.round }).sort({ seq: -1 }).limit(30).lean(),
-    InningsSummary.find({ matchId, round: match.round }).sort({ innings: 1 }).lean(),
-    getLeaderboard(matchId, 25),
-    getRecentChat(matchId, 50),
-  ]);
+export function invalidateMatchSnapshotCache(matchId) {
+  snapshotCache.delete(matchId);
+}
 
-  const scorecard = computeMatchScorecard(match, roundBalls);
+export async function getMatchSnapshot(matchId, { bypassCache = false } = {}) {
+  const now = Date.now();
+  if (!bypassCache) {
+    const cached = snapshotCache.get(matchId);
+    if (cached && now - cached.ts < SNAPSHOT_TTL_MS) {
+      return cached.data;
+    }
+    const existing = snapshotInFlight.get(matchId);
+    if (existing) return existing;
+  }
 
-  return {
-    match: {
-      id: match._id,
-      title: match.title,
-      venue: match.venue,
-      series: match.series,
-      format: match.format,
-      oversPerInnings: match.oversPerInnings,
-      round: match.round,
-      lastSeq: match.lastSeq,
-      status: scorecard.status,
-      simulatorPaused: Boolean(match.simulatorPaused),
-      resultText: scorecard.resultText,
-      teams: match.teams,
-      openPrediction: scorecard.openPrediction,
-    },
-    scorecard,
-    recentBalls: recentBallsDesc.reverse().map(formatBallDoc),
-    summaries: summaries.map((s) => ({
-      innings: s.innings,
-      battingTeam: s.battingTeam,
-      scoreText: s.scoreText,
-      summary: s.summary,
-      highlights: s.highlights,
-      source: s.source,
-    })),
-    leaderboard,
-    recentChat,
-  };
+  const work = (async () => {
+    const match = await Match.findById(matchId).lean();
+    if (!match) return null;
+
+    const [roundBalls, recentBallsDesc, summaries, leaderboard, recentChat] = await Promise.all([
+      Ball.find({ matchId, round: match.round }).sort({ seq: 1 }).lean(),
+      Ball.find({ matchId, round: match.round }).sort({ seq: -1 }).limit(30).lean(),
+      InningsSummary.find({ matchId, round: match.round }).sort({ innings: 1 }).lean(),
+      getLeaderboard(matchId, 25),
+      getRecentChat(matchId, 50),
+    ]);
+
+    const scorecard = computeMatchScorecard(match, roundBalls);
+
+    const data = {
+      match: {
+        id: match._id,
+        title: match.title,
+        venue: match.venue,
+        series: match.series,
+        format: match.format,
+        oversPerInnings: match.oversPerInnings,
+        round: match.round,
+        lastSeq: match.lastSeq,
+        status: scorecard.status,
+        simulatorPaused: Boolean(match.simulatorPaused),
+        resultText: scorecard.resultText,
+        teams: match.teams,
+        openPrediction: scorecard.openPrediction,
+      },
+      scorecard,
+      recentBalls: recentBallsDesc.reverse().map(formatBallDoc),
+      summaries: summaries.map((s) => ({
+        innings: s.innings,
+        battingTeam: s.battingTeam,
+        scoreText: s.scoreText,
+        summary: s.summary,
+        highlights: s.highlights,
+        source: s.source,
+      })),
+      leaderboard,
+      recentChat,
+    };
+    snapshotCache.set(matchId, { ts: Date.now(), data });
+    return data;
+  })();
+
+  if (!bypassCache) {
+    snapshotInFlight.set(matchId, work);
+  }
+  try {
+    return await work;
+  } finally {
+    snapshotInFlight.delete(matchId);
+  }
 }
 
 export async function getGroundedContextForMatch(matchId) {
@@ -166,6 +198,7 @@ async function startNextRound(matchId) {
   ).lean();
 
   if (!updated) return null;
+  invalidateMatchSnapshotCache(matchId);
   void pruneOldMatchData(matchId, updated.round, updated.lastSeq);
   const scorecard = computeMatchScorecard(updated, []);
 
@@ -321,6 +354,7 @@ export async function recordNextBall(matchId, { forcedOutcome = null, fromSimula
     const activeInningsAfter = innings === 1 ? scorecard.innings1 : scorecard.innings2;
 
     // 1. CRITICAL PATH: broadcast ball immediately over WS/Redis BEFORE any AI call!
+    invalidateMatchSnapshotCache(matchId);
     await publishMatchEvent(matchId, {
       type: "ball",
       matchId,
