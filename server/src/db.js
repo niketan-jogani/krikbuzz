@@ -65,7 +65,8 @@ export const DEMO_TEAMS = {
 export async function connectDb() {
   mongoose.set("strictQuery", true);
   await mongoose.connect(config.mongoUri);
-  console.log(`[mongo] Connected to ${config.mongoUri}`);
+  const redactedUri = config.mongoUri.replace(/:\/\/[^@]+@/, "://***:***@");
+  console.log(`[mongo] Connected to ${redactedUri}`);
 
   // Ensure unique & query-critical indexes exist before serving requests.
   await Promise.all([
@@ -116,7 +117,6 @@ export async function seedDefaults() {
             email: config.adminEmail,
             passwordHash,
             name: config.adminName,
-            role: "admin",
           },
           $set: { role: "admin" },
         },
